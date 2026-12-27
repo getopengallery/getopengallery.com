@@ -1,0 +1,58 @@
+name: Build and upload
+
+on:
+  push:
+    branches: [main]
+  # Daily, so a new OpenGallery release shows up within a day.
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      FTP_HOST: ${{ secrets.FTP_HOST }}
+      FTP_USER: ${{ secrets.FTP_USER }}
+      LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom, gd
+          tools: composer
+          coverage: none
+
+      - run: composer install --no-dev --no-interaction --no-progress
+
+      # Fails on a broken internal link, and then nothing is uploaded.
+      - run: php build.php
+
+      - name: Upload to the web space
+        if: env.FTP_HOST != ''
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lftp
+          connect="set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate yes; set net:max-retries 2; set net:timeout 30; open --env-password -u \"$FTP_USER\" \"$FTP_HOST\""
+
+          # The upload deletes whatever the build did not make, so only upload into an empty
+          # folder or one this workflow filled before (it leaves .opengallery-site there).
+          if ! lftp -c "$connect; cat .opengallery-site" > /dev/null 2>&1; then
+            if [ -n "$(lftp -c "$connect; cls -1" || true)" ]; then
+              echo "::error::The FTP account's folder is not empty and was not filled by this workflow. Give the workflow an FTP account of its own, limited to an empty folder."
+              exit 1
+            fi
+          fi
+
+          touch public/.opengallery-site
+          lftp -c "$connect; mirror --reverse --delete --no-perms --exclude-glob .well-known/ public/ ."
