@@ -2,7 +2,7 @@
 <section class="container page">
     <h1 class="page-title">Privacy</h1>
     <div class="prose">
-        <p>This website consists of static pages. It sets no cookies, has no analytics or tracking, and loads nothing from other servers: fonts and images come from this site.</p>
+        <p>This website consists of static pages. It sets no cookies, has no analytics or tracking, and loads nothing from other servers: fonts and images come from this site. If you switch between light and dark mode, your browser keeps that choice in its own storage on your device; it is never sent to this site.</p>
         <h2>Who is responsible</h2>
         <p class="todo">To be completed: the name and address from the <a href="/imprint/">imprint</a>.</p>
         <h2>Server logs</h2>

@@ -214,3 +214,45 @@ if (search) {
         input.focus();
     });
 }
+
+// Light or dark: the page follows the system until someone presses the switch; this browser then remembers the choice.
+const modeToggle = document.querySelector('.mode-toggle');
+
+if (modeToggle) {
+    const root = document.documentElement;
+    const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const isDark = () => root.classList.contains('dark') || (!root.classList.contains('light') && systemDark.matches);
+
+    const paint = () => {
+        const dark = isDark();
+        const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+        modeToggle.classList.toggle('is-dark', dark);
+        modeToggle.setAttribute('aria-label', label);
+        modeToggle.title = label;
+        document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => { meta.content = dark ? '#1b1b1b' : '#ffffff'; });
+    };
+
+    const use = (mode) => {
+        root.classList.remove('light', 'dark');
+        if (mode === 'light' || mode === 'dark') root.classList.add(mode);
+        paint();
+    };
+
+    modeToggle.hidden = false;
+    modeToggle.addEventListener('click', () => {
+        const mode = isDark() ? 'light' : 'dark';
+        try {
+            localStorage.setItem('appearance', mode);
+        } catch {
+            // Storage is blocked: switch for this page view only.
+        }
+        use(mode);
+    });
+
+    // Another tab switched.
+    window.addEventListener('storage', (event) => {
+        if (event.key === 'appearance') use(event.newValue);
+    });
+    systemDark.addEventListener('change', paint);
+    paint();
+}

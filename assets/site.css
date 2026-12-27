@@ -41,8 +41,12 @@
     color-scheme: light;
 }
 
+/*
+ * Dark follows the system unless someone chose with the switch, which puts
+ * "light" or "dark" on <html>. The two blocks hold the same colours.
+ */
 @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not(.light) {
         --og-canvas: 27 27 27;
         --og-surface: 37 37 37;
         --og-ink: 237 237 237;
@@ -53,6 +57,18 @@
         --og-shadow-pop: 0 8px 24px rgb(0 0 0 / 0.4);
         color-scheme: dark;
     }
+}
+
+:root.dark {
+    --og-canvas: 27 27 27;
+    --og-surface: 37 37 37;
+    --og-ink: 237 237 237;
+    --og-muted: 155 155 155;
+    --og-line: 50 50 50;
+    --og-primary: 237 237 237;
+    --og-on-primary: 27 27 27;
+    --og-shadow-pop: 0 8px 24px rgb(0 0 0 / 0.4);
+    color-scheme: dark;
 }
 
 /* Base */
@@ -212,6 +228,47 @@ button {
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 8px;
+}
+
+.mode-toggle {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-left: 0.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--og-radius);
+    background: none;
+    color: rgb(var(--og-muted));
+    cursor: pointer;
+}
+
+/* A hairline between the links and the switch, as in the gallery's own header. */
+.mode-toggle::before {
+    content: '';
+    position: absolute;
+    top: 0.625rem;
+    bottom: 0.625rem;
+    left: -0.5rem;
+    width: 1px;
+    background-color: rgb(var(--og-line));
+}
+
+.mode-toggle:hover {
+    background-color: rgb(var(--og-surface));
+    color: rgb(var(--og-ink));
+}
+
+.mode-toggle[hidden],
+.mode-toggle .moon,
+.mode-toggle.is-dark .sun {
+    display: none;
+}
+
+.mode-toggle.is-dark .moon {
+    display: block;
 }
 
 @media (max-width: 479px) {
