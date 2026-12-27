@@ -1,0 +1,15 @@
+{
+    "name": "getopengallery/website",
+    "type": "project",
+    "require": {
+        "php": ">=8.4",
+        "league/commonmark": "^2.7"
+    },
+    "license": "AGPL-3.0-or-later",
+    "description": "The getopengallery.com website: a static site built from the OpenGallery release tags.",
+    "autoload": {
+        "psr-4": {
+            "Site\\": "src/"
+        }
+    }
+}

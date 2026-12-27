@@ -1,0 +1,4 @@
+/vendor/
+/cache/
+/public/
+.DS_Store
