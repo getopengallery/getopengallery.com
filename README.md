@@ -6,7 +6,7 @@ The website of [OpenGallery](https://github.com/getopengallery/opengallery): a h
 
 ## Building
 
-You need PHP 8.4 (with the `dom` extension, which is on by default), Composer, git and tar.
+You need PHP 8.4 with the `dom` extension (on by default) and `gd` with WebP support (for the link preview picture), Composer, git and tar.
 
 ```sh
 composer install
