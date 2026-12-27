@@ -81,8 +81,3 @@ GitHub pauses nightly runs in a repository that has had no commits for 60 days. 
 - `assets/`: styles, the script, the favicon and the Hanken Grotesk font (SIL Open Font License, see `assets/fonts/OFL.txt`)
 
 The look follows OpenGallery's Default theme: the same colours, type, radius and dark mode.
-
-## Before going live
-
-- Fill in the operator's name and address in `templates/imprint.php`, and the name and how long all-inkl keeps the server logs in `templates/privacy.php` (search for `TODO`). A German website needs an imprint, so do this before adding the FTP secrets.
-- Check the home page on each release: the PHP and database requirement, the feature list and the install steps are written by hand in `templates/home.php`.
