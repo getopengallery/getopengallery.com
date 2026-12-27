@@ -1,4 +1,4 @@
-<?php /* TODO: name the person responsible and the hosting provider before the site goes public. */ ?>
+<?php /* TODO: name the person responsible, and how long all-inkl keeps the server logs, before the site goes public. */ ?>
 <section class="container page">
     <h1 class="page-title">Privacy</h1>
     <div class="prose">
@@ -6,7 +6,8 @@
         <h2>Who is responsible</h2>
         <p class="todo">To be completed: the name and address from the <a href="/imprint/">imprint</a>.</p>
         <h2>Server logs</h2>
-        <p class="todo">To be completed: the hosting provider, which data its web server records for each visit (usually the IP address, the time, the page requested and the browser), and how long the records are kept.</p>
+        <p>This site is hosted by ALL-INKL.COM – Neue Medien Münnich, Hauptstraße 68, 02742 Friedersdorf, Germany. For each visit, its web server records the IP address, the time, the page requested, the page you came from and the browser. These records are used only to run the server and keep it secure, and they are not combined with other data. See all-inkl’s <a href="https://all-inkl.com/datenschutzinformationen/">privacy information</a>.</p>
+        <p class="todo">To be completed: how long the server logs are kept, and whether IP addresses in them are anonymised (a setting in the all-inkl admin panel).</p>
         <h2>Links to GitHub</h2>
         <p>Downloads, the source code and bug reports are on GitHub. When you follow a link there, GitHub’s <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a> applies.</p>
         <h2>Your rights</h2>
