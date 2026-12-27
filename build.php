@@ -68,6 +68,23 @@ function write(string $path, string $html): void
     file_put_contents($file, $html);
 }
 
+/** The start of a text, cut after a sentence or else at a word, so it fits the snippet under a search result. */
+function excerpt(string $text, int $length = 155): string
+{
+    if (mb_strlen($text) <= $length) {
+        return $text;
+    }
+
+    $cut = mb_substr($text, 0, $length);
+    $sentence = mb_strrpos($cut, '. ');
+
+    if ($sentence !== false && $sentence >= 70) {
+        return mb_substr($cut, 0, $sentence + 1);
+    }
+
+    return rtrim(mb_substr($cut, 0, (int) mb_strrpos($cut, ' ')), ' ,.;:(–-').'…';
+}
+
 function copyFolder(string $from, string $to): void
 {
     is_dir($to) || mkdir($to, 0777, true);
@@ -120,8 +137,12 @@ $layout = fn (array $page): string => view('layout', $page + [
     'assetVersion' => $assetVersion,
     'section' => null,
     'noindex' => false,
-    'image' => '/docs/'.ltrim($latest, 'v').'/assets/site-home.webp',
+    'type' => 'website',
+    'schema' => null,
 ]);
+
+// Only pages that are their own canonical go into the sitemap, with the date they last changed.
+$sitemap = [];
 
 // 4. Each version's docs, extracted from its tag and copied with its images.
 foreach ($versions as &$version) {
@@ -139,16 +160,27 @@ unset($version);
 
 $current = array_values(array_filter($versions, fn (array $version): bool => $version['kind'] === 'latest'))[0];
 
+// A 1200 × 630 picture for link previews, cut from the top of the latest home page screenshot
+// with a little of its empty side margins trimmed, so the albums fill more of it.
+$screenshot = imagecreatefromwebp($out.'/docs/'.$current['slug'].'/assets/site-home.webp');
+$margin = (int) round(imagesx($screenshot) / 16);
+$width = imagesx($screenshot) - 2 * $margin;
+$social = imagecreatetruecolor(1200, 630);
+imagecopyresampled($social, $screenshot, 0, 0, $margin, 0, 1200, 630, $width, (int) round($width * 630 / 1200));
+imagejpeg($social, $out.'/assets/social.jpg', 85);
+
 foreach ($versions as $version) {
     /** @var Docs $docs */
     $docs = $version['docs'];
-    $guides = array_column(array_filter($docs->navigation()['children'], fn (array $child): bool => $child['type'] === 'folder'), 'title', 'folder');
+    $guides = array_column(array_filter($docs->navigation()['children'], fn (array $child): bool => $child['type'] === 'folder'), null, 'folder');
     $rendered = [];
+    $sections = [];
     $index = [];
 
     foreach ($docs->all() as $key => $doc) {
         $rendered[$key] = $docs->render($key);
-        $index[] = ['t' => $doc['title'], 'u' => $docs->url($key), 'g' => $guides[Docs::guideOf($key) ?? ''] ?? '', 's' => Docs::sections($rendered[$key])];
+        $sections[$key] = Docs::sections($rendered[$key]);
+        $index[] = ['t' => $doc['title'], 'u' => $docs->url($key), 'g' => $guides[Docs::guideOf($key) ?? '']['title'] ?? '', 's' => $sections[$key]];
     }
 
     // The search reads this index in the browser; the hash makes a rebuilt index load fresh.
@@ -156,15 +188,53 @@ foreach ($versions as $version) {
     write('/docs/'.$version['slug'].'/search.json', $json);
     $searchIndex = '/docs/'.$version['slug'].'/search.json?v='.substr(md5($json), 0, 8);
 
+    // The date each docs file last changed in this release.
+    $changed = [];
+
+    foreach (explode("\n", git('log', '--format=date:%cs', '--name-only', $version['tag'], '--', 'docs')) as $line) {
+        if (str_starts_with($line, 'date:')) {
+            $date = substr($line, 5);
+        } elseif ($line !== '') {
+            $changed[$line] ??= $date;
+        }
+    }
+
+    $name = $version['kind'] === 'latest' ? 'OpenGallery' : 'OpenGallery '.$version['label'];
+
     foreach ($docs->all() as $key => $doc) {
         $html = $rendered[$key];
+        $self = $docs->url($key);
         $same = fn (array $other): string => $other['docs']->find($key) ? $other['docs']->url($key) : $other['docs']->url(Docs::HOME);
+        // Search engines are pointed at the latest release's copy of a page; a page it lacks stands for itself.
+        $canonical = $current['docs']->find($key) ? $current['docs']->url($key) : $self;
+        $lastmod = $changed[substr($doc['file'], strlen($cache.'/docs/'.$version['tag'].'/'))] ?? null;
+        $intro = array_values(array_filter(array_column($sections[$key], 'x')))[0] ?? '';
+        $description = $intro !== '' ? excerpt($intro) : 'OpenGallery documentation: '.$doc['title'].'.';
+        $guide = $guides[Docs::guideOf($key) ?? ''] ?? null;
+        $crumbs = array_values(array_filter([
+            ['Documentation', $docs->url(Docs::HOME)],
+            $guide !== null && $guide['key'] !== null && $guide['key'] !== $key ? [$guide['title'], $docs->url($guide['key'])] : null,
+            $key !== Docs::HOME ? [$doc['title'], $self] : null,
+        ]));
 
-        write($docs->url($key), $layout([
-            'title' => ($key === Docs::HOME ? 'Documentation' : $doc['title']).' – OpenGallery '.$version['label'],
-            'description' => 'OpenGallery documentation: '.$doc['title'].'.',
-            'canonical' => $same($current),
+        if ($canonical === $self) {
+            $sitemap[$self] = $lastmod;
+        }
+
+        write($self, $layout([
+            'title' => $key === Docs::HOME ? $name.' documentation' : $doc['title'].' – '.$name.' docs',
+            'description' => $description,
+            'canonical' => $canonical,
             'section' => 'docs',
+            'type' => 'article',
+            'schema' => ['@context' => 'https://schema.org', '@graph' => array_values(array_filter([
+                ['@type' => 'TechArticle', 'headline' => $doc['title'], 'description' => $description, 'url' => SITE_URL.$self, 'inLanguage' => 'en', 'version' => $version['label']] + ($lastmod ? ['dateModified' => $lastmod] : []),
+                count($crumbs) > 1 ? ['@type' => 'BreadcrumbList', 'itemListElement' => array_map(
+                    fn (array $crumb, int $position): array => ['@type' => 'ListItem', 'position' => $position + 1, 'name' => $crumb[0], 'item' => SITE_URL.$crumb[1]],
+                    $crumbs,
+                    array_keys($crumbs),
+                )] : null,
+            ]))],
             'content' => view('doc', [
                 'docs' => $docs,
                 'key' => $key,
@@ -190,11 +260,33 @@ $shots = array_map(function (array $shot) use ($out, $current): array {
     return $shot + ['url' => $url, 'width' => $width, 'height' => $height];
 }, require __DIR__.'/templates/shots.php');
 
+$homeDescription = 'OpenGallery is a free, self-hosted photo gallery for families, clubs and organisations. It runs on ordinary PHP hosting.';
+$sitemap = ['/' => null] + $sitemap;
+
 write('/', $layout([
     'title' => 'OpenGallery – a photo gallery for your own web space',
-    'description' => 'OpenGallery is a free, self-hosted photo gallery for families, clubs and organisations. It runs on ordinary PHP hosting.',
+    'description' => $homeDescription,
     'canonical' => '/',
     'section' => 'home',
+    'schema' => ['@context' => 'https://schema.org', '@graph' => [
+        ['@type' => 'WebSite', 'name' => 'OpenGallery', 'url' => SITE_URL.'/'],
+        [
+            '@type' => 'SoftwareApplication',
+            'name' => 'OpenGallery',
+            'description' => $homeDescription,
+            'url' => SITE_URL.'/',
+            'image' => SITE_URL.'/assets/social.jpg',
+            'applicationCategory' => 'MultimediaApplication',
+            'operatingSystem' => 'Any',
+            'softwareRequirements' => 'PHP 8.4.1 or newer, MySQL or MariaDB',
+            'softwareVersion' => $current['label'],
+            'downloadUrl' => REPOSITORY.'/releases/latest',
+            'license' => 'https://www.gnu.org/licenses/agpl-3.0.html',
+            'isAccessibleForFree' => true,
+            'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'EUR'],
+            'sameAs' => [REPOSITORY],
+        ],
+    ]],
     'content' => view('home', ['latest' => $current, 'shots' => $shots]),
 ]));
 
@@ -216,6 +308,17 @@ write('/404.html', $layout([
     'noindex' => true,
     'content' => view('404', ['latest' => $current]),
 ]));
+
+$urls = '';
+
+foreach ($sitemap as $path => $lastmod) {
+    $urls .= '  <url><loc>'.htmlspecialchars(SITE_URL.$path, ENT_XML1).'</loc>'.($lastmod ? '<lastmod>'.$lastmod.'</lastmod>' : '')."</url>\n";
+}
+
+write('/sitemap.xml', "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n".$urls."</urlset>\n");
+write('/robots.txt', "User-agent: *\nDisallow:\n\nSitemap: ".SITE_URL."/sitemap.xml\n");
+// Apache hosts then show the site's own page, with a real 404 status; other hosts ignore the file.
+write('/.htaccess', "ErrorDocument 404 /404.html\n");
 
 // 6. Every link and image within the site must point at a file that was built.
 $broken = [];

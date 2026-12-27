@@ -278,6 +278,8 @@ final class Docs
             fn (Node $node): bool => $node instanceof Link || $node instanceof Image,
         );
 
+        $firstImage = true;
+
         foreach ($nodes as $node) {
             $url = $node->getUrl();
 
@@ -291,6 +293,12 @@ final class Docs
 
             if ($target !== null && str_starts_with($target, 'assets/') && is_file($this->path.'/'.$target)) {
                 $node->setUrl($this->base.'/'.$target);
+
+                // Known sizes keep the page from jumping while images load; the first one is often in view at once.
+                if ($node instanceof Image && ($size = getimagesize($this->path.'/'.$target))) {
+                    $node->data->set('attributes', ['width' => (string) $size[0], 'height' => (string) $size[1]] + ($firstImage ? [] : ['loading' => 'lazy']));
+                    $firstImage = false;
+                }
             } elseif ($node instanceof Image && ($target === null || str_starts_with($target, 'assets/'))) {
                 $node->replaceWith($this->missingImage($node));
             } elseif ($target !== null && str_ends_with($target, '.md') && $this->find(substr($target, 0, -3))) {

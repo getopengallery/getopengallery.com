@@ -5,22 +5,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($title) ?></title>
     <meta name="description" content="<?= e($description) ?>">
-    <link rel="canonical" href="<?= e(SITE_URL.$canonical) ?>">
 <?php if ($noindex): ?>
     <meta name="robots" content="noindex">
+<?php else: ?>
+    <link rel="canonical" href="<?= e(SITE_URL.$canonical) ?>">
 <?php endif ?>
-    <meta property="og:type" content="website">
+    <meta property="og:type" content="<?= e($type) ?>">
     <meta property="og:site_name" content="OpenGallery">
     <meta property="og:title" content="<?= e($title) ?>">
     <meta property="og:description" content="<?= e($description) ?>">
     <meta property="og:url" content="<?= e(SITE_URL.$canonical) ?>">
-    <meta property="og:image" content="<?= e(SITE_URL.$image) ?>">
+    <meta property="og:image" content="<?= e(SITE_URL) ?>/assets/social.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="The home page of a gallery made with OpenGallery, showing four albums.">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#1b1b1b" media="(prefers-color-scheme: dark)">
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="/assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/site.css?v=<?= $assetVersion ?>">
     <script src="/assets/site.js?v=<?= $assetVersion ?>" defer></script>
+<?php if ($schema): ?>
+    <script type="application/ld+json"><?= json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?></script>
+<?php endif ?>
 </head>
 <body>
     <a class="skip-link" href="#main">Skip to content</a>

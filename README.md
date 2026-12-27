@@ -39,6 +39,24 @@ The Markdown is rendered with the same settings as the documentation in the Open
 
 Each version gets a `search.json` index of its pages, split at every h2 and h3 heading. The search box loads it the first time someone uses it and searches in the browser. Without JavaScript, the search box is not shown.
 
+## Search engines and link previews
+
+The build also writes:
+
+- `sitemap.xml` and `robots.txt`. The sitemap lists the home page and every docs page that is its own canonical, with the date its file last changed in git.
+- `assets/social.jpg`, the 1200 × 630 picture shown when someone shares a link. It is cut from the latest release's `site-home.webp` screenshot.
+- `.htaccess`. On Apache it shows `404.html` with a real 404 status, and other hosts ignore it. If your host does not allow `ErrorDocument` in `.htaccess`, Apache answers every request with a server error. In that case, delete the file after uploading.
+
+Each page also gets:
+
+- its own title and description; a docs page's description is its first paragraph;
+- Open Graph tags;
+- structured data: `WebSite` and `SoftwareApplication` on the home page, `TechArticle` and breadcrumbs on docs pages.
+
+A page that also exists in the latest release names that page as its canonical, so search results lead to the current docs. Older versions stay reachable but do not compete with it. A page only an older or the development version has is its own canonical.
+
+All absolute URLs start with `SITE_URL` in `build.php`. Change it if the site moves. After the first upload, add the site in Google Search Console and Bing Webmaster Tools and submit `https://getopengallery.com/sitemap.xml`.
+
 ## Files
 
 - `build.php`: the build, step by step
